@@ -19,5 +19,11 @@ namespace BookingApi.Controllers
             var user = await _authService.RegisterAsync(regData);
             return Ok(user);
         }
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginDto loginData)
+        {
+            var loginResult = await _authService.LoginAsync(loginData);
+            return Ok(loginResult);
+        }
     }
 }

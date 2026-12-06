@@ -5,6 +5,7 @@ namespace BookingApi.Dtos
     {
         [EmailAddress]
         [Required]
+        [MaxLength(254)]
         public string Email { get; set; } = null!;
         [StringLength(100, MinimumLength = 8)]
         [Required]
