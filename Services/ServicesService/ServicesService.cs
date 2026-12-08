@@ -59,29 +59,37 @@ namespace BookingApi.Services
         {
             await UserAccessAsync(masterId);
 
+            decimal roundedPrice = decimal.Round(dto.Price, 2);
+            if (roundedPrice != dto.Price)
+                throw new BadRequestException("Price must have at most 2 decimal places");
             var service = new Service
                 {
                     MasterId = masterId,
                     Title = dto.Title.Trim(),
                     DurationMin = dto.DurationMin,
-                    Price = dto.Price
-                };
+                    Price = roundedPrice
+            };
+            
+            _context.Services.Add(service);
+            await _context.SaveChangesAsync();
 
-                _context.Services.Add(service);
-                await _context.SaveChangesAsync();
-
-                return new ServiceDto
-                {
-                    Id = service.Id,
-                    MasterId = masterId,
-                    Title = service.Title,
-                    DurationMin = service.DurationMin,
-                    Price = service.Price
-                };
+            return new ServiceDto
+            {
+                Id = service.Id,
+                MasterId = masterId,
+                Title = service.Title,
+                DurationMin = service.DurationMin,
+                Price = service.Price
+            };
         }
         public async Task<ServiceDto> UpdateAsync(int id, int masterId, CreateServiceDto dto)
         {
             await UserAccessAsync(masterId);
+
+            decimal roundedPrice = decimal.Round(dto.Price, 2);
+            if (roundedPrice != dto.Price)
+                throw new BadRequestException("Price must have at most 2 decimal places");
+
             var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == id);
             if (service == null)
                 throw new NotFoundException();
@@ -90,7 +98,7 @@ namespace BookingApi.Services
             
             service.Title = dto.Title.Trim();
             service.DurationMin = dto.DurationMin;
-            service.Price = dto.Price;
+            service.Price = roundedPrice;
 
             await _context.SaveChangesAsync();
             return new ServiceDto
@@ -99,7 +107,7 @@ namespace BookingApi.Services
                 MasterId = service.MasterId,
                 Title = service.Title,
                 DurationMin = service.DurationMin,
-                Price = service.Price
+                Price = roundedPrice
             };
         }
         public async Task DeleteAsync(int id, int masterId)

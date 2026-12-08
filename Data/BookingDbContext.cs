@@ -8,6 +8,8 @@ namespace BookingApi.Data
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
+            modelBuilder.Entity<Service>().Property(e => e.Price).HasPrecision(10, 2);
+
         }
         public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options)
         {

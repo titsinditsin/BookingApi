@@ -9,7 +9,7 @@ namespace BookingApi.Dtos
         public string Title { get; set; } = null!;
         [Range(1, 500)]
         public int DurationMin { get; set; }
-        [Range(0, 9999999999999)]
+        [Range(0, 100000000)]
         public decimal Price { get; set; }
     }
 }

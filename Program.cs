@@ -5,7 +5,10 @@ using BookingApi.Options;
 using BookingApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.IdentityModel.Tokens.Experimental;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,10 +42,12 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-
+var conStr = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(conStr))
+    throw new InvalidOperationException("The \"Default\" connection string is not specified.");
 builder.Services.AddDbContext<BookingDbContext>(options =>
     options
-        .UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+        .UseNpgsql(conStr));
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
@@ -51,23 +56,26 @@ builder.Services.AddScoped<IScheduleService, ScheduleService>();
 
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
+builder.Services.AddOptions<JwtOptions>().BindConfiguration("Jwt")
+    .ValidateDataAnnotations()
+    .Validate(o => !string.IsNullOrWhiteSpace(o.Key) && Encoding.UTF8.GetByteCount(o.Key) >= 32, "Jwt: Key must be at least 32 bytes long")
+    .ValidateOnStart();
 builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<IOptions<JwtOptions>>((options, jwtOptions) => {
+    options.TokenValidationParameters = new TokenValidationParameters
     {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
-        };
-    });
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtOptions.Value.Issuer,
+        ValidAudience = jwtOptions.Value.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtOptions.Value.Key))
+    };
+});
 
 
 var app = builder.Build();

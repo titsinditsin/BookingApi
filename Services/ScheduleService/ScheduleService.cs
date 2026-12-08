@@ -31,10 +31,11 @@ namespace BookingApi.Services
         public async Task<List<ScheduleDto>> GetAsync(int? masterId)
         {
             IQueryable<Schedule> query = _context.Schedules.AsNoTracking();
+            query = query.Where(s => s.Master.Role == UserRole.Master);
 
             if (masterId != null)
             {
-                if (!await _context.Users.AnyAsync(u => u.Id == masterId.Value && u.Role == UserRole.Master))
+                if (!await _context.Users.AnyAsync(u => u.Id == masterId.Value))
                     throw new NotFoundException();
 
                 query = query.Where(s => s.MasterId == masterId.Value);
